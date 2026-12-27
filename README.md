@@ -4,6 +4,22 @@ A pure WebGL2 (GLSL ES 3.00) + ES6 browser-native 3D racing game featuring an au
 
 > **Zero external CDNs · Zero Google Fonts · Zero external runtime requests · ~323 KB total bundle (far below Poki's 5 MB ideal budget).**
 
+![Apex Horizon 3D — Title Screen on reflective rain-slicked city highway](docs/screenshots/title-screen.png)
+
+---
+
+## Screenshots
+
+### Active Racing (9-Car Grid, Nitrous & Rain Reflections)
+Full 9-car pack (`Player + 8 Rivals`), cyan nitrous shock flames, pooled rain roostertails, interior-mapped skyscrapers, and planar road reflections.
+
+![Apex Horizon 3D — Active Racing with 9-car grid, nitrous boost, and wet asphalt reflections](docs/screenshots/active-racing.png)
+
+### Garage & Showroom Preview
+Live 3D showroom camera showcasing the shared sculpted supercar factory (`src/entities/car.js`), clearcoat PBR/IBL reflections, animated wipers, livery selector, weather selector, and driving realism toggle.
+
+![Apex Horizon 3D — Garage and Setup Showroom](docs/screenshots/garage-showroom.png)
+
 ---
 
 ## Quick Start (Local Development)
