@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Apex Horizon 3D</title>
+  <!--
+    Poki SDK v2 integration slot (uncomment before uploading to developers.poki.com):
+    <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gl-canvas" aria-label="Apex Horizon 3D Game Canvas"></canvas>
+
+    <!-- 1. Boot / Loading Screen -->
+    <div id="loading-screen" class="overlay loading-overlay">
+      <div class="loading-card">
+        <div class="brand-badge">9-CAR INFINITE 3D RACING</div>
+        <h1 class="hero-logo">APEX <span>HORIZON 3D</span></h1>
+        <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
+        <div id="loading-status" class="loading-sub">Eroding Peaks…</div>
+      </div>
+    </div>
+
+    <!-- 2. Title Screen (floats cleanly over live 3D Showcase) -->
+    <div id="title-screen" class="overlay title-overlay hidden">
+      <div class="title-top">
+        <div class="pill-stat">BEST <strong id="title-best">0.00</strong> km</div>
+        <div class="pill-stat">PODIUMS <strong id="title-podiums">0</strong></div>
+        <button id="title-mute-btn" class="icon-btn" type="button" aria-label="Toggle Mute">🔊</button>
+      </div>
+
+      <div class="title-card">
+        <div class="brand-badge">SUMMER · RAIN · SNOW</div>
+        <h1 class="hero-logo">APEX <span>HORIZON 3D</span></h1>
+        <button id="btn-play" class="cta-btn" type="button">PLAY NOW ▶</button>
+        <div class="title-grid">
+          <button id="btn-modes" class="nav-btn" type="button">MODES / CUP</button>
+          <button id="btn-garage" class="nav-btn" type="button">GARAGE</button>
+          <button id="btn-manual" class="nav-btn" type="button">DRIVER'S MANUAL</button>
+          <button id="btn-settings" class="nav-btn" type="button">SETTINGS</button>
+        </div>
+      </div>
+
+      <div class="title-footer">
+        <button id="btn-privacy" class="foot-pill" type="button">Privacy &amp; Terms</button>
+        <button id="btn-credits" class="foot-pill" type="button">Credits / About</button>
+        <span class="foot-ver">v1.0.0</span>
+      </div>
+    </div>
+
+    <!-- 3. Active Racing HUD -->
+    <div id="race-hud" class="hud hidden" aria-live="polite">
+      <div class="hud-row hud-top">
+        <div class="hud-left">
+          <div class="pos-box">
+            <span class="micro-lbl">POS</span>
+            <strong id="hud-pos" class="pos-num">9</strong>
+            <span class="pos-total">/9</span>
+          </div>
+          <div class="hud-stack">
+            <div class="gap-pill"><span id="hud-gap">+0.00s</span></div>
+            <div id="hud-surface-badge" class="surface-badge dry">SUMMER · DRY</div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hud-timer-box" class="timer-box">
+            <span class="micro-lbl" id="hud-mode-lbl">TIME</span>
+            <strong id="hud-timer">40.0</strong>
+          </div>
+          <div id="hud-dist-pill" class="dist-pill">0.00 km</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="minimap-box" id="hud-minimap" title="9-Car Live Radar">
+            <div class="minimap-rail"></div>
+            <div id="minimap-dots"></div>
+          </div>
+          <button id="hud-cam-btn" class="icon-btn" type="button" aria-label="Switch Camera" title="Camera (C)">CAM</button>
+          <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Mute" title="Mute (M)">🔊</button>
+          <button id="hud-pause-btn" class="icon-btn" type="button" aria-label="Pause" title="Pause (P)">❚❚</button>
+        </div>
+      </div>
+
+      <div id="hud-toast" class="hud-toast hidden"></div>
+      <div id="hud-draft-badge" class="draft-badge hidden">SLIPSTREAM</div>
+      <div id="hud-hints" class="onboard-hints">
+        <span>W/↑ GAS</span><span>S/↓ BRAKE</span><span>A/D STEER</span><span>SPACE DRIFT</span><span>SHIFT NITRO</span><span>C CAM</span>
+      </div>
+
+      <!-- Bottom-right Cluster: Speedometer + RPM Bar + Gear + Nitrous -->
+      <div class="hud-bottom-right" id="hud-cluster">
+        <div class="rpm-bar-wrap"><div id="hud-rpm-fill" class="rpm-fill"></div><span id="hud-shift-light" class="shift-light"></span></div>
+        <div class="gauge-row">
+          <div class="gear-badge" id="hud-gear">1</div>
+          <div class="speed-readout">
+            <strong id="hud-speed">0</strong>
+            <span id="hud-unit">KM/H</span>
+          </div>
+        </div>
+        <div class="nitro-bar-row">
+          <span class="micro-lbl cyan">N2O</span>
+          <div class="nitro-track"><div id="hud-nitro-fill" class="nitro-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Responsive Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="touch-grp">
+          <button id="tc-left" class="tc-btn steer" type="button" aria-label="Steer Left">◀</button>
+          <button id="tc-right" class="tc-btn steer" type="button" aria-label="Steer Right">▶</button>
+        </div>
+        <div class="touch-grp">
+          <button id="tc-reset" class="tc-btn mini" type="button" aria-label="Reset">RST</button>
+          <button id="tc-brake" class="tc-btn action brake" type="button" aria-label="Brake or Drift">DRIFT</button>
+          <button id="tc-nitro" class="tc-btn action nitro" type="button" aria-label="Nitrous">N2O</button>
+          <button id="tc-gas" class="tc-btn action gas hidden" type="button" aria-label="Gas">GAS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Modes / Grand Horizon Cup Modal -->
+    <div id="modes-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head"><h2>MODES &amp; GRAND CUP</h2><button class="icon-btn" data-close="modes-modal" type="button">✕</button></div>
+        <div class="mode-cards">
+          <button class="mode-tile" id="pick-endless" type="button">
+            <strong>ENDLESS HORIZON</strong>
+            <span>Infinite City &amp; Mountain · Dynamic Summer/Rain/Snow · Checkpoints</span>
+          </button>
+          <button class="mode-tile" id="pick-quick" type="button">
+            <strong>QUICK RACE</strong>
+            <span>2.4 km sprint vs all 8 rivals · Custom weather</span>
+          </button>
+        </div>
+        <h3 class="sub-head">GRAND HORIZON CUP (Top 3 Unlocks Next)</h3>
+        <div id="cup-list" class="cup-grid"></div>
+      </div>
+    </div>
+
+    <!-- 5. Garage & Race Setup Drawer (Live 3D Showroom behind!) -->
+    <div id="garage-modal" class="overlay drawer-overlay hidden">
+      <div class="drawer-card">
+        <div class="modal-head"><h2>GARAGE &amp; SETUP</h2><button class="icon-btn" data-close="garage-modal" type="button">✕</button></div>
+        <div class="field-lbl">LIVERY</div>
+        <div id="livery-list" class="livery-grid"></div>
+        <div class="field-lbl">WEATHER</div>
+        <div class="seg-row" id="garage-weather">
+          <button class="seg active" data-gw="dynamic" type="button">Dynamic</button>
+          <button class="seg" data-gw="summer" type="button">Summer</button>
+          <button class="seg" data-gw="rain" type="button">Rain</button>
+          <button class="seg" data-gw="snow" type="button">Snow</button>
+        </div>
+        <div class="field-lbl">DRIVING MODE</div>
+        <div class="seg-row" id="garage-realism">
+          <button class="seg active" data-gr="assisted" type="button">Assisted</button>
+          <button class="seg" data-gr="realistic" type="button">Realistic</button>
+        </div>
+        <button id="btn-ad-tune" class="ad-btn full-w" type="button"><span class="ad-tag">AD</span> FULL NITROUS TUNE BOOST</button>
+        <button id="btn-garage-race" class="cta-btn full-w" type="button">RACE ▶</button>
+      </div>
+    </div>
+
+    <!-- 6. Pause Modal -->
+    <div id="pause-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card narrow">
+        <h2>PAUSED</h2>
+        <div class="modal-actions-col">
+          <button id="btn-resume" class="cta-btn full-w" type="button">RESUME</button>
+          <button id="btn-restart" class="nav-btn full-w" type="button">RESTART RACE</button>
+          <button id="btn-pause-settings" class="nav-btn full-w" type="button">SETTINGS</button>
+          <button id="btn-pause-menu" class="nav-btn full-w" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Finish / Podium / Endless Debrief Modal -->
+    <div id="finish-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div id="fin-badge" class="brand-badge">RACE COMPLETE</div>
+        <h2 id="fin-title" class="fin-rank">P1 VICTORY</h2>
+        <div id="fin-unlock" class="unlock-banner hidden"></div>
+        <div class="telemetry-grid">
+          <div class="tel-cell"><span>DISTANCE</span><strong id="fin-dist">0.00 km</strong></div>
+          <div class="tel-cell"><span>TOP SPEED</span><strong id="fin-top">0 km/h</strong></div>
+          <div class="tel-cell"><span>AVG SPEED</span><strong id="fin-avg">0 km/h</strong></div>
+          <div class="tel-cell"><span>OVERTAKES</span><strong id="fin-overtakes">0</strong></div>
+          <div class="tel-cell"><span>DRIFT</span><strong id="fin-drift">0 m</strong></div>
+          <div class="tel-cell"><span>DRAFTING</span><strong id="fin-draft">0.0 s</strong></div>
+        </div>
+        <div class="modal-actions-col">
+          <button id="btn-fin-continue" class="ad-btn full-w hidden" type="button"><span class="ad-tag">AD</span> CONTINUE (+28s)</button>
+          <button id="btn-fin-again" class="cta-btn full-w" type="button">RACE AGAIN ▶</button>
+          <div class="btn-split">
+            <button id="btn-fin-garage" class="nav-btn" type="button">GARAGE</button>
+            <button id="btn-fin-menu" class="nav-btn" type="button">MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Driver's Manual (Tabbed In-Game Guide) -->
+    <div id="manual-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head"><h2>DRIVER'S MANUAL</h2><button class="icon-btn" data-close="manual-modal" type="button">✕</button></div>
+        <div class="seg-row" id="manual-tabs">
+          <button class="seg active" data-mt="controls" type="button">Controls</button>
+          <button class="seg" data-mt="driving" type="button">Physics</button>
+          <button class="seg" data-mt="weather" type="button">Weather</button>
+          <button class="seg" data-mt="rivals" type="button">8 Rivals</button>
+        </div>
+        <div id="manual-content" class="manual-body"></div>
+      </div>
+    </div>
+
+    <!-- 9. Settings Modal (Persisted) -->
+    <div id="settings-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head"><h2>SETTINGS</h2><button class="icon-btn" data-close="settings-modal" type="button">✕</button></div>
+        <div class="settings-grid">
+          <label class="set-row"><span>Driving Mode</span><select id="set-realism"><option value="assisted">Assisted</option><option value="realistic">Realistic</option></select></label>
+          <label class="set-row"><span>Units</span><select id="set-units"><option value="kmh">KM/H</option><option value="mph">MPH</option></select></label>
+          <label class="set-row"><span>Transmission</span><select id="set-trans"><option value="auto">Automatic</option><option value="manual">Manual (Q/E)</option></select></label>
+          <label class="set-row"><span>Graphics Quality</span><select id="set-quality"><option value="auto">Auto</option><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
+          <label class="set-row"><span>HUD Style</span><select id="set-hud"><option value="full">Full Telemetry</option><option value="minimal">Clean Minimal</option></select></label>
+          <label class="set-row"><span>Screen Shake</span><select id="set-shake"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
+          <label class="set-row"><span>ABS (Anti-Lock Brakes)</span><input id="set-abs" type="checkbox" /></label>
+          <label class="set-row"><span>TCS (Traction Control)</span><input id="set-tcs" type="checkbox" /></label>
+          <label class="set-row"><span>Stability Assist</span><input id="set-stab" type="checkbox" /></label>
+          <label class="set-row"><span>Auto-Accelerate (Touch)</span><input id="set-autogas" type="checkbox" /></label>
+          <label class="set-row"><span>Film Grain</span><input id="set-grain" type="checkbox" /></label>
+          <label class="set-row"><span>High-Contrast Markers</span><input id="set-hc" type="checkbox" /></label>
+          <label class="set-row"><span>Master Volume</span><input id="set-vol-master" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Engine Volume</span><input id="set-vol-engine" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>SFX Volume</span><input id="set-vol-sfx" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Weather Ambience</span><input id="set-vol-weather" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Steering Sensitivity</span><input id="set-sens" type="range" min="0.6" max="1.5" step="0.05" /></label>
+        </div>
+        <div class="btn-split" style="margin-top:12px;">
+          <button id="btn-reset-progress" class="danger-btn" type="button">Reset Progress</button>
+          <button class="cta-btn" data-close="settings-modal" type="button">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Privacy & Terms Modal (In-Game Only — Zero External Links!) -->
+    <div id="privacy-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head"><h2>PRIVACY &amp; TERMS</h2><button class="icon-btn" data-close="privacy-modal" type="button">✕</button></div>
+        <div class="policy-body">
+          <p><strong>No Personal Data Collected:</strong> Apex Horizon 3D requires no account, login, email, or external tracking. All race progress, unlocks, and settings are stored strictly inside your browser via local storage and work seamlessly in Incognito/private mode.</p>
+          <p><strong>Ads &amp; Platform Consent:</strong> Optional rewarded ads and commercial breaks are managed exclusively by Poki through the Poki SDK under Poki's platform privacy policy. No third-party ad networks or in-app purchases exist in this game.</p>
+          <p><strong>Terms of Use:</strong> Family-friendly, free-to-play browser experience. Contact placeholder: Studio Support (local demo build). Last updated: December 2026.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11. Credits & About Modal -->
+    <div id="credits-modal" class="overlay modal-overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head"><h2>CREDITS &amp; ABOUT</h2><button class="icon-btn" data-close="credits-modal" type="button">✕</button></div>
+        <div class="policy-body">
+          <p><strong>Apex Horizon 3D · v1.0.0</strong> — Pure WebGL2 (GLSL ES 3.00) + ES6 Modules. Zero external libraries or network downloads.</p>
+          <p><strong>17 Graphics &amp; Simulation Systems:</strong> Hydraulic Erosion, Geometry Clipmaps, Texture Splatting, Rayleigh Scattering, Cubemap IBL, Volumetric Sunbeams, Pooled Tire/Weather VFX, Exhaust Backfire &amp; Nitrous Flames, Slipstream/Speed Warp, Wave Function Collapse City, Parallax Interior Mapping, Quaternion Chassis Rig, Procedural Instancing, Procedural PBR Textures, Planar Mirror Reflections, HDR Emissive Bloom, and ACES Filmic Color Grading.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="debug-hud" class="debug-hud hidden" aria-live="off"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
